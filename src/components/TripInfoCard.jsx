@@ -21,7 +21,45 @@ function timeAgo(ts) {
   return `${h} hr ago`;
 }
 
-export default function TripInfoCard({ order, lastFixTimestamp, connected, onShare }) {
+function formatDistance(m) {
+  if (m == null) return "";
+  return m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`;
+}
+
+function formatClock(ts) {
+  return new Date(ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+
+function EtaPanel({ metrics }) {
+  const pickupPhase = metrics.phase === "pickup";
+  const arriving = metrics.etaMin <= 0;
+  const big = metrics.etaMin >= 90 ? (metrics.etaMin / 60).toFixed(1) : metrics.etaMin;
+  const unit = metrics.etaMin >= 90 ? "hr" : "min";
+  return (
+    <div className="eta-panel">
+      <div className="eta-main">
+        <p className="eta-eyebrow">{pickupPhase ? "Driver reaches pickup in" : "Arriving at drop in"}</p>
+        <p className="eta-big">
+          {arriving ? "Arriving now" : big}
+          {!arriving && <span>{unit}</span>}
+        </p>
+      </div>
+      <div className="eta-side">
+        <p>{formatDistance(metrics.remainingM)} away</p>
+        {!arriving && <p className="eta-clock">by {formatClock(metrics.arrivalTs)}</p>}
+      </div>
+      {metrics.progress != null && (
+        <div className="eta-progress" aria-label="Trip progress">
+          <div className="eta-progress-fill" style={{ width: `${Math.round(metrics.progress * 100)}%` }}>
+            <span className="eta-progress-dot" />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function TripInfoCard({ order, lastFixTimestamp, metrics, connected, onShare }) {
   const driver = order.driver_info;
   const vehicle = order.vehicle;
   const pickup = order.pickup;
@@ -42,6 +80,8 @@ export default function TripInfoCard({ order, lastFixTimestamp, connected, onSha
       </div>
 
       <StatusStepper status={order.status} />
+
+      {metrics && <EtaPanel metrics={metrics} />}
 
       {!connected && (
         <div className="live-banner offline">

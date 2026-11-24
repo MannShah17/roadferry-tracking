@@ -1,20 +1,19 @@
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
-import { useJsApiLoader } from "@react-google-maps/api";
 import Snackbar from "@mui/material/Snackbar";
 
 import { useOrderTracking } from "../hooks/useOrderTracking";
 import { useSocketLocation } from "../hooks/useSocketLocation";
-import { isLiveTrackable, isTerminal } from "../utils/status";
+import { useRoute } from "../hooks/useRoute";
+import { getStepIndex, isLiveTrackable, isTerminal } from "../utils/status";
 
 import LoadingScreen from "../components/LoadingScreen";
 import NotFoundScreen from "../components/NotFoundScreen";
 import TerminalScreen from "../components/TerminalScreen";
 import BrandHeader from "../components/BrandHeader";
-import MapCanvas from "../components/MapCanvas";
 import TripInfoCard from "../components/TripInfoCard";
 
-const GOOGLE_MAPS_LIBRARIES = ["geometry"];
+const MapCanvas = lazy(() => import("../components/MapCanvas"));
 
 export default function TrackingPage() {
   const { orderId } = useParams();
@@ -22,11 +21,6 @@ export default function TrackingPage() {
   const live = order ? isLiveTrackable(order.status) : false;
   const { fix: socketFix, connected } = useSocketLocation(orderId, live);
   const [toastOpen, setToastOpen] = useState(false);
-
-  const { isLoaded } = useJsApiLoader({
-    googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAP_API,
-    libraries: GOOGLE_MAPS_LIBRARIES,
-  });
 
   // The backend doesn't persist live coordinates (Firestore writes were
   // dropped for scale), so the marker only appears once the first socket
@@ -44,6 +38,10 @@ export default function TrackingPage() {
     if (!d?.latitude || !d?.longitude) return null;
     return { lat: d.latitude, lng: d.longitude };
   }, [order]);
+
+  const phase = order && getStepIndex(order.status) <= 3 ? "pickup" : "drop";
+  const [metrics, setMetrics] = useState(null);
+  const { tripRoute, approachRoute } = useRoute({ orderId, pickup, drop, fix, phase });
 
   const handleShare = async () => {
     const url = window.location.href;
@@ -70,8 +68,19 @@ export default function TrackingPage() {
   return (
     <div className="tracking-page">
       <div className="map-area">
-        {isLoaded && pickup && drop ? (
-          <MapCanvas pickup={pickup} drop={drop} vehicleName={order.vehicle?.name} fix={fix} />
+        {pickup && drop ? (
+          <Suspense fallback={<LoadingScreen />}>
+            <MapCanvas
+              pickup={pickup}
+              drop={drop}
+              vehicleName={order.vehicle?.name}
+              fix={fix}
+              phase={phase}
+              tripRoute={tripRoute}
+              approachRoute={approachRoute}
+              onMetrics={setMetrics}
+            />
+          </Suspense>
         ) : (
           <LoadingScreen />
         )}
@@ -87,6 +96,7 @@ export default function TrackingPage() {
       <TripInfoCard
         order={order}
         lastFixTimestamp={fix?.timestamp}
+        metrics={fix ? metrics : null}
         connected={connected}
         onShare={handleShare}
       />
