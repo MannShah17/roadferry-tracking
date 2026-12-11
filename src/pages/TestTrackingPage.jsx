@@ -10,6 +10,7 @@ import TerminalScreen from "../components/TerminalScreen";
 import BrandHeader from "../components/BrandHeader";
 import TripInfoCard from "../components/TripInfoCard";
 import TestControlPanel from "../components/TestControlPanel";
+import CaptainBanner from "../components/CaptainBanner";
 
 const MapCanvas = lazy(() => import("../components/MapCanvas"));
 
@@ -83,12 +84,7 @@ export default function TestTrackingPage() {
             />
           </Suspense>
           <BrandHeader connected={playing} />
-          {!fix && (
-            <div className="waiting-banner">
-              <span className="spinner-sm" />
-              Waiting for live location…
-            </div>
-          )}
+          <CaptainBanner status={status} driverName={order.driver_info?.name} hasFix={!!fix} />
         </div>
 
         <TripInfoCard order={order} lastFixTimestamp={fix?.timestamp} metrics={fix ? metrics : null} connected={playing} onShare={() => {}} />

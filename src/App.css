@@ -148,6 +148,72 @@
   100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
 }
 
+/* ---------- Captain banner (friendly status strip over the map) ---------- */
+
+.captain-banner {
+  position: absolute;
+  top: 62px;
+  left: 14px;
+  right: 14px;
+  margin: 0 auto;
+  width: max-content;
+  max-width: min(calc(100% - 28px), 440px);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 18px 10px 10px;
+  border-radius: 18px;
+  color: #fff;
+  background: linear-gradient(135deg, #0f1f33 0%, #1c3552 100%);
+  box-shadow: 0 10px 28px rgba(15, 31, 51, 0.34), 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+  animation: captainIn 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  pointer-events: none;
+}
+
+.captain-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  color: #fff;
+  background: linear-gradient(135deg, #ff8a1f, #f26a00);
+  box-shadow: 0 6px 16px rgba(242, 106, 0, 0.5);
+}
+.captain-icon svg { animation: captainDrive 1.8s ease-in-out infinite; }
+.captain-icon::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 16px;
+  border: 2px solid rgba(255, 138, 31, 0.55);
+  animation: captainRing 2s ease-out infinite;
+}
+
+.captain-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.captain-text strong { font-size: 14px; font-weight: 700; letter-spacing: 0.1px; }
+.captain-text small {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.74);
+}
+.captain-text .spinner-sm { width: 10px; height: 10px; border-color: rgba(255, 255, 255, 0.25); border-top-color: #ff8a1f; }
+
+@keyframes captainIn { from { opacity: 0; transform: translateY(-14px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes captainDrive { 0%, 100% { transform: translateX(-1.5px); } 50% { transform: translateX(1.5px); } }
+@keyframes captainRing { 0% { opacity: 0.9; transform: scale(0.92); } 100% { opacity: 0; transform: scale(1.25); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .captain-banner, .captain-icon svg, .captain-icon::after { animation: none; }
+}
+
 /* ---------- Waiting-for-location banner ---------- */
 
 .waiting-banner {

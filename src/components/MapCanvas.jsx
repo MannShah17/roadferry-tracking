@@ -16,6 +16,7 @@ import {
 import { isTwoWheeler } from "../utils/vehicle";
 import { createDropEl, createEtaEl, createPickupEl, createVehicleEl, setEtaContent } from "./mapMarkers";
 import { NavigationIcon } from "./Icons";
+import { typicalSpeedMps, nextLiveSpeed, etaSpeedMps } from "../utils/eta";
 
 const EMPTY = { type: "FeatureCollection", features: [] };
 const lineFeature = (coords) => ({
@@ -29,7 +30,6 @@ const OVERVIEW_PITCH = 38;
 const SNAP_METERS = 80;
 const MIN_GLIDE_MS = 1500;
 const MAX_GLIDE_MS = 6000;
-const FALLBACK_SPEED_MPS = 6.9;
 
 // Marching-dash frames that make the route look like it is flowing forward.
 const DASH_FRAMES = [
@@ -111,15 +111,14 @@ export default function MapCanvas({ pickup, drop, vehicleName, fix, phase, tripR
     const route = pickupPhase ? appr : trip;
 
     let remainingM;
-    let secPerMeter;
     if (route && rt.route === route && rt.s != null) {
-      remainingM = Math.max(0, route.cum[route.cum.length - 1] - rt.s);
-      secPerMeter = route.duration_s / Math.max(route.distance_m, 1);
+      remainingM = Math.max(0, route.cum[route.cum.length - 1] - rt.s); // real road distance left on the route
     } else {
       remainingM = haversineMeters(rt.pos, pickupPhase ? pk : dp) * 1.3;
-      secPerMeter = 1 / FALLBACK_SPEED_MPS;
     }
-    secPerMeter = Math.min(1 / 3, Math.max(1 / 18, secPerMeter)); // keep ETA believable (3-18 m/s)
+    // Time = distance / realistic speed: this vehicle type's real city speed, blended with how fast the driver is
+    // actually moving right now (see utils/eta.js — the routing engine's own speeds are ~2x too optimistic here).
+    const secPerMeter = 1 / etaSpeedMps(rt.liveSpeed ?? null, typicalSpeedMps(latest.current.vehicleName));
 
     const etaSec = remainingM * secPerMeter;
     const etaMin = remainingM < 40 ? 0 : Math.max(1, Math.round(etaSec / 60));
@@ -372,6 +371,7 @@ export default function MapCanvas({ pickup, drop, vehicleName, fix, phase, tripR
     const isNewFix = rt.lastFix !== fix;
     const glideMs = isNewFix && rt.lastFixAt ? Math.min(MAX_GLIDE_MS, Math.max(MIN_GLIDE_MS, now0 - rt.lastFixAt)) : 0;
     if (isNewFix) {
+      rt.liveSpeed = nextLiveSpeed(rt.liveSpeed ?? null, rt.lastFix, fix, rt.lastFix ? haversineMeters(rt.lastFix, fix) : 0);
       rt.lastFix = fix;
       rt.lastFixAt = now0;
     }

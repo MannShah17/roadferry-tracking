@@ -12,6 +12,7 @@ import NotFoundScreen from "../components/NotFoundScreen";
 import TerminalScreen from "../components/TerminalScreen";
 import BrandHeader from "../components/BrandHeader";
 import TripInfoCard from "../components/TripInfoCard";
+import CaptainBanner from "../components/CaptainBanner";
 
 const MapCanvas = lazy(() => import("../components/MapCanvas"));
 
@@ -85,12 +86,7 @@ export default function TrackingPage() {
           <LoadingScreen />
         )}
         <BrandHeader connected={connected} />
-        {!fix && (
-          <div className="waiting-banner">
-            <span className="spinner-sm" />
-            Waiting for live location…
-          </div>
-        )}
+        <CaptainBanner status={order.status} driverName={order.driver_info?.name} hasFix={!!fix} />
       </div>
 
       <TripInfoCard
