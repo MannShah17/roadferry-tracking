@@ -8,6 +8,18 @@ function formatAddress(loc) {
   return [loc.flat_name, loc.area, loc.city, loc.pincode].filter(Boolean).join(", ");
 }
 
+// Some orders store the vehicle type's Firestore doc id (e.g. "vjOMj99dZ0ccqVMQrWFM")
+// in vehicle_details.vehicle_type instead of its name. A real name has a space or
+// is short/lower-case-friendly; an id is a 20-char alphanumeric token. Never show an id.
+function looksLikeId(v) {
+  return typeof v === "string" && /^[A-Za-z0-9]{18,}$/.test(v.trim());
+}
+
+function pickVehicleName(vehicle, raw) {
+  const candidates = [raw.vehicle_type, vehicle.vehicle_type];
+  return candidates.find((c) => typeof c === "string" && c.trim() && !looksLikeId(c)) || null;
+}
+
 export function normalizeOrder(id, raw) {
   const pickup = raw.pickup_location || {};
   const drop = raw.drop_location || {};
@@ -19,7 +31,7 @@ export function normalizeOrder(id, raw) {
     status: raw.status || "",
     orderId: raw.order_id || id,
     vehicle: {
-      name: vehicle.vehicle_type || raw.vehicle_type || null,
+      name: pickVehicleName(vehicle, raw),
       number: vehicle.vehicle_number || null,
     },
     driver_info:
