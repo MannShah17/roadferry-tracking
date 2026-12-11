@@ -1,3 +1,5 @@
+import { dedupeAddress } from "./address";
+
 // Maps the raw order_details Firestore document (backend's storage schema)
 // into the flat shape the tracking UI components expect. Kept separate from
 // the REST API's own formatting so this stays in sync with what's actually
@@ -5,7 +7,8 @@
 
 function formatAddress(loc) {
   if (!loc) return null;
-  return [loc.flat_name, loc.area, loc.city, loc.pincode].filter(Boolean).join(", ");
+  // area already ends with ", <city>, <pincode>" (often repeated), and city/pincode are appended again here — dedupe the whole line
+  return dedupeAddress([loc.flat_name, loc.area, loc.city, loc.pincode].filter(Boolean).join(", "));
 }
 
 // Some orders store the vehicle type's Firestore doc id (e.g. "vjOMj99dZ0ccqVMQrWFM")
